@@ -1,0 +1,21 @@
+# 根据moduler包中的扩展定义
+
+
+registers:
+  modules:
+    - name: "房间换气扇"
+      parent-package: com.github.yeungluhyun.devices.roomexhaustfan
+      device-type: Speeder
+      icon: ""
+    - name: "厕所灯"
+      parent-package: com.github.yeungluhyun.devices.toiletlight
+      device-type: Switch
+      icon: ""
+    - name: "房间灯"
+      parent-package: com.github.yeungluhyun.devices.roomlight
+      device-type: Switch
+      icon: ""
+    - name: "厕所换气扇"
+      parent-package: com.github.yeungluhyun.devices.toiletexhaustfan
+      device-type: Switch
+      icon: ""
