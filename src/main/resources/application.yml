@@ -1,8 +1,0 @@
-spring:
-  application:
-    name: HomeNest-Core
-  config:
-    import:
-      - classpath:beanconfig.yml
-
-

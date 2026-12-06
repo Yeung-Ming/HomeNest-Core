@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: HomeNest-Core
+  config:
+    import:
+      - classpath:beanconfig.yml
+
+
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:./data/homeset_db.db
+  jpa:
+    # 关键配置：指定社区版 SQLite 方言
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    # 建议配合使用：如果 DB 已经有表结构，设为 none 或 validate，避免 Hibernate 自动改表报错
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+      
+      
