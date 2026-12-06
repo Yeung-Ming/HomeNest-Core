@@ -41,4 +41,11 @@ public class DeviceEntity extends BaseEntity {
     }
 
 
+    public Set<SerialUseIoView> getSerials() {
+        return serials;
+    }
+
+    public void setSerials(Set<SerialUseIoView> serials) {
+        this.serials = serials;
+    }
 }
