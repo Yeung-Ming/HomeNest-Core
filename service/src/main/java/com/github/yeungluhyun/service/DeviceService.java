@@ -44,6 +44,7 @@ public class DeviceService<D extends AbstractDevice> {
                     .limit(pageable.getPageSize()).collect(Collectors.toSet());
 
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw new RuntimeException(e);
         } finally {
             semaphore.release();
