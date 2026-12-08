@@ -2,7 +2,7 @@ package com.github.yeungluhyun.service.entity;
 
 public enum TriggerMethod {
 
-    UNKNEW,
+
     Height,
     Low;
 
@@ -18,7 +18,5 @@ public enum TriggerMethod {
         return method.equals(TriggerMethod.Low);
     }
 
-    public static boolean unKnow(TriggerMethod method){
-         return method.equals(TriggerMethod.UNKNEW);
-    }
+
 }

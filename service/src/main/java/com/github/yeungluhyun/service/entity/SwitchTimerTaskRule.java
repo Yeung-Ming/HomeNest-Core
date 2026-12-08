@@ -8,11 +8,15 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+/**
+ * 开关规则表
+ * 同一个设备只能有开和关两种规则。
+ */
 @Entity
 @Table(name = "switch_timer_task_rule")
 public class SwitchTimerTaskRule extends BaseEntity {
     @Transient
-    public static final SimpleDateFormat smf = new SimpleDateFormat("HH:mm:ss");
+    public static final SimpleDateFormat smf = new SimpleDateFormat("HH:mm[:ss]");
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "device_id")
@@ -21,42 +25,70 @@ public class SwitchTimerTaskRule extends BaseEntity {
 
     private int day;
 
+
     private String time;
 
+    /**
+     * 持续时间
+     */
+    public long duration;
 
+    /**
+     * 开或关
+     */
+    public boolean open;
 
 
     public int getDay() {
         return day;
     }
 
-
+    /**
+     * 星期几
+     *
+     * @param day 小于127的整数（7位二进制 1代表一个星期中要触发的天 0代表一个星期中要忽略的天）
+     */
     public void setDay(int day) {
-        if (day > 127) throw new IllegalArgumentException("星期一到星期天按照7位二进制，可填入的最大数字的127");
+        if (day > 127) throw new IllegalArgumentException("星期一到星期天按照8位二进制，可填入的最大数字的127");
         this.day = day;
     }
 
-
-    public Date getTime() throws  ParseException {
+    /**
+     * 几点钟
+     *
+     * @return
+     * @throws ParseException
+     */
+    public Date getTime() throws ParseException {
         return smf.parse(time);
     }
 
-    public void setTime(String time)
-    {
-        try{
+    public String getTimeString() {
+        return time;
+    }
+
+    /**
+     * 几点钟
+     *
+     * @param time
+     */
+    public void setTime(String time) {
+        try {
             smf.parse(time);
             this.time = time;
-        }catch (ParseException e)
-        {
-            throw new IllegalArgumentException("时间格式不合格：必须使用"+this.getClass().getName()+".smf.format()进行格式化。格式：HH:mm:ss");
+        } catch (ParseException e) {
+            throw new IllegalArgumentException("时间格式不合格：必须使用" + this.getClass().getName() + ".smf.format()进行格式化。格式：HH:mm:ss");
         }
     }
 
-    public void setTime(Date  date)
-    {
-        time = smf.format(date);
+    /**
+     * 几点钟
+     *
+     * @param time
+     */
+    public void setTime(Date time) {
+        this.time = smf.format(time);
     }
-
 
 
 }
