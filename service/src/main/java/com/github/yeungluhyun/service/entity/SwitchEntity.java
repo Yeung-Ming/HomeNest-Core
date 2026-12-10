@@ -20,12 +20,12 @@ public class SwitchEntity extends BaseEntity{
 
 
     @Enumerated(EnumType.STRING)
-    @Column(comment = "输出触发方式",nullable = false)
+    @Column(nullable = false)
     TriggerMethod doTriggerMethod;
 
 
     @Enumerated(EnumType.STRING)
-    @Column(comment = "输入触发方式",nullable = false)
+    @Column(nullable = false)
     TriggerMethod diTriggerMethod;
 
     /**

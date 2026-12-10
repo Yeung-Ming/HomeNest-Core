@@ -34,11 +34,10 @@ public class DeviceController {
     public CompletableFuture<ResponseData> devices(@RequestParam final int pageNo, @RequestParam int pageSize)
     {
 
-        if(pageSize == 0) CompletableFuture.supplyAsync(()->new Error("未传入分页条数"));
-
+        if(pageSize <= 0) return CompletableFuture.completedFuture(new Error("未传入分页条数"));
 
         return CompletableFuture.<ResponseData>supplyAsync(()->{
-            int offset = pageNo -1 >=0 ? pageNo -1 : pageNo;
+            int offset = Math.max(pageNo -1, 0);
 
             return new Success(deviceService.getAllDevice(Pageable.ofSize(pageSize).withPage(offset)));
         })

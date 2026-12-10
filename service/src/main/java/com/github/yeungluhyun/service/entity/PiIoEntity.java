@@ -20,6 +20,8 @@ public class PiIoEntity extends BaseEntity {
         super(Id);
     }
 
+    public PiIoEntity() {
+    }
 
     public Integer getAddress() {
         return address;

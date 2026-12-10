@@ -1,12 +1,10 @@
 package com.github.yeungluhyun.service.entity;
 
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Id;
-import jakarta.persistence.MappedSuperclass;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.IdGeneratorType;
 import org.hibernate.generator.Generator;
 import org.hibernate.id.IdentifierGenerator;
@@ -17,6 +15,7 @@ public class BaseEntity {
 
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     public long id;
 
     @Version

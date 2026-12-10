@@ -69,9 +69,9 @@ public class DeviceService {
         return deviceRegistry.get(entity);
     }
 
-    public long save(DeviceEntity entity) {
+    public DeviceEntity save(DeviceEntity entity) {
         var result = deviceRepository.save(entity);
-        if (result < 1) throw new IllegalStateException("新增/更新 设备\"" + entity.getName() + "\"失败");
+        if (result.id < 1) throw new IllegalStateException("新增/更新 设备\"" + entity.getName() + "\"失败");
         try {
             semaphore.acquire();
             deviceEntities.clear();
@@ -81,15 +81,15 @@ public class DeviceService {
         } finally {
             semaphore.release();
         }
-        deviceRegistry.evict(result);   // result 即持久化后的设备 id，evict 覆盖「新增 id 落库前为 0」的问题
+        deviceRegistry.evict(result.id);   // result 即持久化后的设备 id，evict 覆盖「新增 id 落库前为 0」的问题
         return result;
     }
 
     @Transactional(rollbackOn = SQLDataException.class)
-    public long update(DeviceEntity entity) {
+    public DeviceEntity update(DeviceEntity entity) {
         if (entity == null || entity.id == 0)
             throw new IllegalArgumentException("更新失败：不合法设备");
-        var old = deviceRepository.findByIdAndDeletedFalse(entity.id);
+        var old = deviceRepository.findById(entity.id).orElse(null);
         if (old == null || old.deleted) throw new IllegalStateException("更新失败:设备以不存在");
 
         BeanUtil.copyProperties(entity, old);

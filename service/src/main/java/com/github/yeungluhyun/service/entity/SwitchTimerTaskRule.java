@@ -43,6 +43,8 @@ public class SwitchTimerTaskRule extends BaseEntity {
         return day;
     }
 
+    public boolean enable;
+
     /**
      * 星期几
      *
