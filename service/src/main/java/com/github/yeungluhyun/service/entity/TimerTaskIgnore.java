@@ -1,4 +1,4 @@
-﻿package com.github.yeungluhyun.service.entity;
+package com.github.yeungluhyun.service.entity;
 
 import jakarta.persistence.*;
 

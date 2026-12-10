@@ -37,7 +37,7 @@ public abstract class AbstractDevice {
     /**
      * 设备实体
      */
-    DeviceEntity deviceEntity;
+   public final DeviceEntity deviceEntity;
 
     /**
      * 树莓派上下文
@@ -130,6 +130,47 @@ public abstract class AbstractDevice {
      */
     public Boolean isOpen() {
         return deviceOpen;
+    }
+
+    /**
+     * 释放设备占用的资源：取消全部定时器，并关闭已创建的 GPIO 句柄。
+     * <p>设备被 {@code evict}/重建时必须调用，否则旧实例的 Timer 会继续触发，造成“幽灵开关”。</p>
+     */
+    public void close() {
+        cancelTimer(temporaryOpenTimer);
+        temporaryOpenTimer = null;
+        cancelTimer(temporaryCloseTimer);
+        temporaryCloseTimer = null;
+        cancelTimer(openTimer);
+        openTimer = null;
+        cancelTimer(closeTimer);
+        closeTimer = null;
+
+        DigitalOutput output = switchOutput;
+        switchOutput = null;
+        if (output != null) {
+            try {
+                output.shutdown(context);
+            } catch (Exception ignore) {
+                // 释放失败不应阻断设备失效流程
+            }
+        }
+
+        DigitalInput input = switchInput;
+        switchInput = null;
+        if (input != null) {
+            try {
+                input.shutdown(context);
+            } catch (Exception ignore) {
+                // 释放失败不应阻断设备失效流程
+            }
+        }
+
+        deviceOpen = false;
+    }
+
+    private static void cancelTimer(Timer timer) {
+        if (timer != null) timer.cancel();
     }
 
 

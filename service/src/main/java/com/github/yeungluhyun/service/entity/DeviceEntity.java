@@ -15,6 +15,9 @@ public class DeviceEntity extends BaseEntity {
 
     String name;
 
+    @Column(name = "type_code")
+    String typeCode;              // 存 "switch"，开发侧引用 DeviceTypes.SWITCH
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "switch_id")
     SwitchEntity switchEntity;
@@ -30,6 +33,14 @@ public class DeviceEntity extends BaseEntity {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getTypeCode() {
+        return typeCode;
+    }
+
+    public void setTypeCode(String typeCode) {
+        this.typeCode = typeCode;
     }
 
     public SwitchEntity getSwitchEntity() {

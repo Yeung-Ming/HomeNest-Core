@@ -1,7 +1,5 @@
 package com.github.yeungluhyun.service.repositry;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.Repository;
 
@@ -10,11 +8,9 @@ public interface BaseRepository<T,ID> extends Repository<T,ID> {
 
     ID save(T entity);
 
-    T findById(ID id);
+    /**
+     * 按 id 查询未删除的实体（派生查询：{@code id = ?1 and deleted = false}）。
+     */
+    T findByIdAndDeletedFalse(ID id);
 
-
-    Page<T> findAll(Pageable pageable);
-
-    
-    
 }

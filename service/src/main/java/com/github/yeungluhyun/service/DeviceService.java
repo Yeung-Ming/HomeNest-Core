@@ -1,11 +1,16 @@
 package com.github.yeungluhyun.service;
 
+import java.sql.SQLDataException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.stream.Collectors;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.github.yeungluhyun.service.devices.AbstractDevice;
+import com.github.yeungluhyun.service.devices.DeviceRegistry;
+import com.github.yeungluhyun.service.entity.DeviceEntity;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
@@ -17,30 +22,24 @@ import jakarta.annotation.Resource;
  * DeviceService
  */
 @Component
-public class DeviceService<D extends AbstractDevice> {
+public class DeviceService {
 
     @Resource
     DeviceRepository deviceRepository;
 
+    @Resource
+    DeviceRegistry deviceRegistry;
+
     Semaphore semaphore = new Semaphore(1);
 
-    final Set<D> devices = ConcurrentHashMap.newKeySet();
+    final Set<DeviceEntity> deviceEntities = ConcurrentHashMap.newKeySet();
 
 
-    public Set<D> getAllDevice(Pageable pageable) {
-
-
+    public Set<DeviceEntity> getAllDevice(Pageable pageable) {
         try {
             semaphore.acquire();
-
-            if (devices.isEmpty()) {
-                var result = deviceRepository.findAll(pageable);
-                if (result.isEmpty()) return Set.of();
-                result.forEach(item ->{
-
-                });
-            }
-            return devices.stream().skip(pageable.getOffset())
+            ensureDevicesLoaded();
+            return deviceEntities.stream().skip(pageable.getOffset())
                     .limit(pageable.getPageSize()).collect(Collectors.toSet());
 
         } catch (InterruptedException e) {
@@ -50,6 +49,59 @@ public class DeviceService<D extends AbstractDevice> {
             semaphore.release();
         }
 
+    }
+
+    /** 行 → 设备对象。走内存缓存，命中时 0 SQL。 */
+    public AbstractDevice getDevice(long id) {
+        DeviceEntity entity;
+        try {
+            semaphore.acquire();
+            ensureDevicesLoaded();
+            entity = deviceEntities.stream().filter(d -> d.id == id).findFirst().orElse(null);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } finally {
+            semaphore.release();
+        }
+        if (entity == null)
+            throw new IllegalStateException("获取设备失败：设备不存在");
+        return deviceRegistry.get(entity);
+    }
+
+    public long save(DeviceEntity entity) {
+        var result = deviceRepository.save(entity);
+        if (result < 1) throw new IllegalStateException("新增/更新 设备\"" + entity.getName() + "\"失败");
+        try {
+            semaphore.acquire();
+            deviceEntities.clear();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } finally {
+            semaphore.release();
+        }
+        deviceRegistry.evict(result);   // result 即持久化后的设备 id，evict 覆盖「新增 id 落库前为 0」的问题
+        return result;
+    }
+
+    @Transactional(rollbackOn = SQLDataException.class)
+    public long update(DeviceEntity entity) {
+        if (entity == null || entity.id == 0)
+            throw new IllegalArgumentException("更新失败：不合法设备");
+        var old = deviceRepository.findByIdAndDeletedFalse(entity.id);
+        if (old == null || old.deleted) throw new IllegalStateException("更新失败:设备以不存在");
+
+        BeanUtil.copyProperties(entity, old);
+
+        return save(old);
+
+    }
+
+    /** 仅当缓存为空时，一次性加载全部设备（join fetch 开关关联）。调用方须已持有 semaphore。 */
+    private void ensureDevicesLoaded() {
+        if (!deviceEntities.isEmpty()) return;
+        deviceEntities.addAll(deviceRepository.findAllWithDeleteFalseFetchSwitch());
     }
 
 }
