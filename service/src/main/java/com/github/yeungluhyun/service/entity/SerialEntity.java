@@ -63,7 +63,7 @@ public class SerialEntity extends BaseEntity {
     /**
      * 所属 device 落库拿到 id 后，由业务层补写 io_use_view.device_id。
      */
-    public void linkDevice(long deviceId) {
+    public void linkDevice(Integer deviceId) {
         if (piIoList != null) {
             piIoList.forEach(item -> item.getIoUse().setDeviceId(deviceId));
         }

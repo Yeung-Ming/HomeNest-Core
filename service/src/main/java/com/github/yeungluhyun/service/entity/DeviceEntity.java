@@ -20,7 +20,11 @@ public class DeviceEntity extends BaseEntity {
     @JoinColumn(name = "switch_id")
     SwitchEntity switchEntity;
 
+    public DeviceEntity(){}
 
+    public DeviceEntity(int id) {
+        super(id);
+    }
 
     public String getName() {
         return name;

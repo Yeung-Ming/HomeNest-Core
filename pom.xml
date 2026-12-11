@@ -27,7 +27,7 @@
         <pi4j.version>2.7.0</pi4j.version>
         <hutool.version>5.8.40</hutool.version>
         <fastjson2.version>2.0.43</fastjson2.version>
-
+        <aop.version>3.3.4</aop.version>
         <hibernate.version>7.4.17.Final</hibernate.version>
         <sqlite.version>3.53.4.0</sqlite.version>
     </properties>
@@ -40,6 +40,11 @@
     -->
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-aop</artifactId>
+                <version>${aop.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.pi4j</groupId>
                 <artifactId>pi4j-core</artifactId>

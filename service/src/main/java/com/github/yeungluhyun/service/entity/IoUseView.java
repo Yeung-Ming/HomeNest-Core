@@ -21,7 +21,7 @@ public class IoUseView {
 
     /** switch 行 = device.id；串口行 = 所属 device.id（无归属时为空） */
     @Column(name = "device_id")
-    public Long deviceId;
+    public Integer deviceId;
 
     /** 只读回读：io_use_view.io_id -> pi_io.id */
     @OneToOne(fetch = FetchType.LAZY)
@@ -38,11 +38,11 @@ public class IoUseView {
         this.ioId = ioId;
     }
 
-    public Long getDeviceId() {
+    public Integer getDeviceId() {
         return deviceId;
     }
 
-    public void setDeviceId(Long deviceId) {
+    public void setDeviceId(Integer deviceId) {
         this.deviceId = deviceId;
     }
 

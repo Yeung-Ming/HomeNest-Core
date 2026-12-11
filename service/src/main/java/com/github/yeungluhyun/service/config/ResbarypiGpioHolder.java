@@ -2,27 +2,34 @@ package com.github.yeungluhyun.service.config;
 
 import com.github.yeungluhyun.service.entity.IOFeature;
 import com.github.yeungluhyun.service.entity.PiIoEntity;
+import com.github.yeungluhyun.service.repositry.DriverBoardRepository;
 import com.github.yeungluhyun.service.repositry.PiIORepository;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 @Component
-public class ResbarypiGpioHolder {
+@Startup
+public class ResbarypiGpioHolder implements StartUpTask{
 
     private static final int PIN_COUNT = 40;
 
     @Resource
     PiIORepository piIORepository;
 
+    @Resource
+    DriverBoardRepository driverBoardRepository;
 
-    @PostConstruct
-    public void PinHolder(){
+    static final String driverBoardName = "树莓派";
+
+
+    @Override
+    public void execute() {
         // 以物理引脚号（address）为唯一键做 upsert：存在则更新，不存在才新增。
         // 这里用 findAll（不过滤 deleted），否则被软删的行会被当成不存在而重复插入。
         Map<Integer, PiIoEntity> existByAddress = new HashMap<>();
@@ -36,6 +43,8 @@ public class ResbarypiGpioHolder {
             }
         }
 
+        var db = driverBoardRepository.findByBoardName(driverBoardName);
+
         List<PiIoEntity> pinList = new ArrayList<>(PIN_COUNT);
         for (int i = 1; i <= PIN_COUNT; i++) {
             var pinEntity = existByAddress.get(i);
@@ -44,6 +53,7 @@ public class ResbarypiGpioHolder {
             // 会走 merge 对不存在的行执行 update 而抛 StaleObjectStateException。
             if (pinEntity == null) pinEntity = new PiIoEntity();
             pinEntity.setAddress(i);
+            pinEntity.setDriverBoard(db);
 
             switch (i){
                 case 1, 2,4,17 -> pinEntity.setFeature(IOFeature.POWER);

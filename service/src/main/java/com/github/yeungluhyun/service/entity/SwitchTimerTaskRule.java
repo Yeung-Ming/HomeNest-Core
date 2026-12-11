@@ -2,11 +2,13 @@ package com.github.yeungluhyun.service.entity;
 
 
 import cn.hutool.core.date.DateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 
 /**
  * 开关规则表
@@ -92,5 +94,29 @@ public class SwitchTimerTaskRule extends BaseEntity {
         this.time = smf.format(time);
     }
 
+
+    public enum Day{
+        MONDAY("周一",0),
+        TUESDAY("周二",1),
+        WEDNESDAY("周三",2),
+        THURSDAY("周四",3),
+        FRIDAY("周五",4),
+        SATURDAY("周六",5),
+        SUNDAY("周日",6);
+        public final String Description;
+        @JsonIgnore
+        public final Integer BitCode;
+        Day(String description,Integer bitCode) {
+            Description = description;
+            BitCode = bitCode;
+        }
+
+
+
+        public static List<Day> toList()
+        {
+            return List.of(MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY);
+        }
+    }
 
 }

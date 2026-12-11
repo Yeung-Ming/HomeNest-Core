@@ -55,6 +55,8 @@ public abstract class AbstractDevice {
      */
     volatile DigitalInput switchInput;
 
+    volatile Thread timerTaskIgnoreVirtualThread;
+
 
     final Semaphore openSemaphore = new Semaphore(1);
 
@@ -76,30 +78,18 @@ public abstract class AbstractDevice {
 
         try {
             openSemaphore.acquire();
-            // 绑定输出
-            if (switchOutput == null)
-                switchOutput = context.dout().create(deviceEntity.getSwitchEntity().getDoAddress().getAddress());
-            // 绑定输入
-            if (switchInput == null && this.deviceEntity.getSwitchEntity() != null && deviceEntity.getSwitchEntity().getDiAddress() != null) {
-                switchInput = context.din().create(deviceEntity.getSwitchEntity().getDiAddress().getAddress());
-                // 定义输入事件
-                switchInput.addListener(this::switchListener);
-            }
 
             switch (deviceEntity.getSwitchEntity().getDiTriggerMethod()) {
                 case TriggerMethod.Height -> {
-                    switchOutput = open ? switchOutput.high() : switchOutput.low();
+                  if(open) switchOutput.high(); else  switchOutput.low();
                 }
                 case TriggerMethod.Low -> {
-                    switchOutput = open ? switchOutput.low() : switchOutput.high();
+                   if( open) switchOutput.low(); else  switchOutput.high();
                 }
                 default -> throw new IllegalStateException(
                         deviceEntity.getName() + " 未知触发方式: " + deviceEntity.getSwitchEntity().getDiTriggerMethod());
             }
-
             this.deviceOpen = open;
-
-
         } catch (IllegalStateException | InterruptedException exception) {
             if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
             throw new IllegalStateException(MessageFormat.format("IO开启失败:%s", exception.getMessage()));
@@ -146,6 +136,7 @@ public abstract class AbstractDevice {
         openTimer = null;
         cancelTimer(closeTimer);
         closeTimer = null;
+        timerTaskIgnoreVirtualThread = null;
 
         DigitalOutput output = switchOutput;
         switchOutput = null;
@@ -170,6 +161,21 @@ public abstract class AbstractDevice {
         deviceOpen = false;
     }
 
+    /**
+     * 注册IO
+     */
+    public void registryIo(){
+        // 绑定输出
+        if (deviceEntity.getSwitchEntity()!= null && deviceEntity.getSwitchEntity().getDoAddress()!= null )
+            switchOutput = context.dout().create(deviceEntity.getSwitchEntity().getDoAddress().getAddress());
+        if(this.deviceEntity.getSwitchEntity() != null && deviceEntity.getSwitchEntity().getDiAddress() != null)
+        {
+            switchInput = context.din().create(deviceEntity.getSwitchEntity().getDiAddress().getAddress());
+            // 定义输入事件
+            switchInput.addListener(this::switchListener);
+        }
+    }
+
     private static void cancelTimer(Timer timer) {
         if (timer != null) timer.cancel();
     }
@@ -177,18 +183,18 @@ public abstract class AbstractDevice {
 
     /**
      * 短时间内定时开关
-     *
+     * @param hopeToStatus 希望更改状态
      * @param time 单位毫秒
      */
-    public void temporarySwitchTimerTask(boolean open, long time) {
+    public void temporarySwitchTimerTask(boolean hopeToStatus, long time) {
         if(time <=0) throw new IllegalArgumentException("time 必须 > 0");
-        var timer = new Timer(this.deviceEntity.getName() + "：临时定时开关代码：" + (open ? "开" : "关") + "设备", true);
+        var timer = new Timer(this.deviceEntity.getName() + "：临时定时开关代码：" + (hopeToStatus ? "开" : "关") + "设备", true);
         var task = new TimerTask() {
 
             @Override
             public void run() {
                 try {
-                    open(open);
+                    open(hopeToStatus);
                 } catch (Exception ignore) {
                 }
 
@@ -196,7 +202,7 @@ public abstract class AbstractDevice {
         };
         timer.schedule(task, time);
 
-        if (open) {
+        if (hopeToStatus) {
             if (temporaryOpenTimer != null) temporaryOpenTimer.cancel();
             temporaryOpenTimer = timer;
         } else {
@@ -208,79 +214,73 @@ public abstract class AbstractDevice {
     /**
      * 配置定时开或者定时关 （长期）
      *
-     * @param taskRule   开关规则
-     * @param ignoreList 日期忽略
+     * @param s   开关规则
+     * @param ignore 日期忽略
      * @param endThen    日期忽略结束
      */
-    public void configSwitchTimerTask(List<SwitchTimerTaskRule> taskRule, List<TimerTaskIgnore> ignoreList, Consumer<TimerTaskIgnore> endThen) {
-        if (taskRule == null || taskRule.isEmpty()) throw new IllegalArgumentException("taskRule不允许为空");
+    public void configSwitchTimerTask(SwitchTimerTaskRule s, TimerTaskIgnore ignore, Consumer<TimerTaskIgnore> endThen) {
+        if (s == null) throw new IllegalArgumentException("开关规则不允许为空");
         final var ctx = SomeContext.current();
-        taskRule.forEach(s -> {
+        var t = new TimerTask() {
+            @Override
+            public void run() {
+                try {
+                    // 按星期几忽略
+                    var today = DateTime.now().dayOfWeek();
+                    var isoDayToday = today == 1 ? 7 : today - 1;
+                    if ((s.getDay() & (1 << (isoDayToday - 1))) == 0) {
+                        return;
+                    }
+                    // 按照日期忽略
 
-            var t = new TimerTask() {
-                @Override
-                public void run() {
-                    try {
-                        // 按星期几忽略
-                        var today = DateTime.now().dayOfWeek();
-                        var isoDayToday = today == 1 ? 7 : today - 1;
-                        if ((s.getDay() & (1 << (isoDayToday - 1))) == 0) {
+
+                        if (ignore != null) {
+                            timerTaskIgnoreVirtualThread = Thread.ofVirtual().start(() -> {
+                                try (AutoCloseable scope = ctx != null ? ctx.attach() : () -> {
+                                }) {
+                                    if (endThen != null) endThen.accept(ignore);
+                                } catch (Throwable e) {
+                                    // TODO： 打印日志
+                                }
+                            });
                             return;
                         }
-                        // 按照日期忽略
-                        if (ignoreList != null && !ignoreList.isEmpty()) {
-                            var todayIgnore = ignoreList.stream().filter(item -> {
-                                var date = LocalDate.parse(item.ignoreDate, TimerTaskIgnore.dtfm);
-                                return date.isEqual(DateTime.now().toLocalDateTime().toLocalDate());
-                            }).findFirst().orElse(null);
-                            if (todayIgnore != null) {
 
-                                final var ignore = todayIgnore;
-                                Thread.ofVirtual().start(() -> {
-                                    try (AutoCloseable scope = ctx != null ? ctx.attach() : () -> {
-                                    }) {
-                                        if (endThen != null) endThen.accept(ignore);
-                                    } catch (Throwable e) {
-                                        // TODO： 打印日志
-                                    }
-
-                                });
-                                return;
-                            }
-                        }
-                        // 执行
-                        var originStatus = isOpen();
-                        open(s.open);
-                        if (s.duration > 0) { // 持续多长时间恢复状态
-                            temporarySwitchTimerTask(originStatus, s.duration);
-                        }
-                    } catch (Exception e) {
-                        //TODO: 打印Timer中的异常日志
+                    // 执行
+                    var originStatus = isOpen();
+                    open(s.open);
+                    if (s.duration > 0) { // 持续多长时间恢复状态
+                        temporarySwitchTimerTask(originStatus, s.duration);
                     }
+                } catch (Exception e) {
+                    timerTaskIgnoreVirtualThread.interrupt();
+                    timerTaskIgnoreVirtualThread = null;
+                    //TODO: 打印Timer中的异常日志
                 }
-            };
-            var now = LocalDateTime.now();
-            var nextRunTime = LocalDateTime.of(now.toLocalDate(), LocalTime
-                    .parse(s.getTimeString(),TIME_FORMATTER));
-            if (!nextRunTime.isAfter(now)) {
-                nextRunTime = nextRunTime.plusDays(1);
             }
-            var time = DateTime.from(nextRunTime.atZone(ZoneId.systemDefault()).toInstant());
+        };
+        var now = LocalDateTime.now();
+        var nextRunTime = LocalDateTime.of(now.toLocalDate(), LocalTime
+                .parse(s.getTimeString(), TIME_FORMATTER));
+        if (!nextRunTime.isAfter(now)) {
+            nextRunTime = nextRunTime.plusDays(1);
+        }
+        var time = DateTime.from(nextRunTime.atZone(ZoneId.systemDefault()).toInstant());
             /*
             在有夏令时的部署环境里，切换日那天的执行时刻会偏移 ±1 小时。国内无 DST，不影响；如果将来可能部署到欧美，
             就得改成"每次 run() 里重新计算 nextRunTime 再 schedule 一次"的自我重排模式。
             */
-            var timer = new Timer(true);
-            timer.schedule(t, time, 86400000L);
+        var timer = new Timer(true);
+        timer.schedule(t, time, 86400000L);
 
-            if (s.open) {
-                if (openTimer != null) openTimer.cancel();
-                openTimer = timer;
-            } else {
-                if (closeTimer != null) closeTimer.cancel();
-                closeTimer = timer;
-            }
-        });
+        if (s.open) {
+            if (openTimer != null) openTimer.cancel();
+            openTimer = timer;
+        } else {
+            if (closeTimer != null) closeTimer.cancel();
+            closeTimer = timer;
+        }
+
     }
 
 

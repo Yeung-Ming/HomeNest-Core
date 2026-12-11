@@ -1,6 +1,7 @@
 package com.github.yeungluhyun.core.device.services;
 
 import java.sql.SQLDataException;
+import java.sql.SQLException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -11,6 +12,10 @@ import com.github.yeungluhyun.service.devices.AbstractDevice;
 import com.github.yeungluhyun.service.devices.DeviceRegistry;
 import com.github.yeungluhyun.service.entity.DeviceEntity;
 import com.github.yeungluhyun.service.entity.SwitchEntity;
+import com.github.yeungluhyun.service.entity.SwitchTimerTaskRule;
+import com.github.yeungluhyun.service.entity.TimerTaskIgnore;
+import com.github.yeungluhyun.service.repositry.SwitchTimerTaskRuleRepository;
+import com.github.yeungluhyun.service.repositry.TimerTaskIgnoreRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -37,6 +42,12 @@ public class DeviceService {
     @Resource
     DeviceRegistry deviceRegistry;
 
+    @Resource
+    SwitchTimerTaskRuleRepository switchTimerTaskRuleRepository;
+
+    @Resource
+    TimerTaskIgnoreRepository timerTaskIgnoreRepository;
+
     Semaphore semaphore = new Semaphore(1);
 
     final Set<DeviceEntity> deviceEntities = ConcurrentHashMap.newKeySet();
@@ -59,7 +70,7 @@ public class DeviceService {
     }
 
     /** 行 → 设备对象。走内存缓存，命中时 0 SQL。 */
-    public AbstractDevice getDevice(long id) {
+    public AbstractDevice getDevice(Integer id) {
         DeviceEntity entity;
         try {
             semaphore.acquire();
@@ -76,8 +87,12 @@ public class DeviceService {
         return deviceRegistry.get(entity);
     }
 
-    @Transactional
-    public DeviceEntity save(DeviceEntity entity) {
+    public DeviceEntity save(DeviceEntity entity){return this.save(entity,null);}
+
+
+
+    @Transactional(rollbackOn = Exception.class)
+    public DeviceEntity save(DeviceEntity entity, SwitchTimerTaskRule switchTimerTaskRule) {
         // 先保存 switch：doUse/diUse 会级联写入 io_use_view
         SwitchEntity switchEntity = entity.getSwitchEntity();
         if (switchEntity != null) {
@@ -93,6 +108,14 @@ public class DeviceService {
             result.getSwitchEntity().linkDevice(result.id);
             switchRepository.save(result.getSwitchEntity());
         }
+        if(switchTimerTaskRule!= null) {
+            if(switchTimerTaskRule.device == null || switchTimerTaskRule.device.id <=0 ) switchTimerTaskRule.device = result;
+            switchTimerTaskRule = switchTimerTaskRuleRepository.save(switchTimerTaskRule);
+            if(switchTimerTaskRule.id <=0) throw new IllegalStateException("长期定时开关保存异常");
+        }
+
+
+
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {

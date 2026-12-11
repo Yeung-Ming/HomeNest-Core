@@ -37,6 +37,12 @@ public class SwitchEntity extends BaseEntity {
     IoUseView diUse;
 
 
+    public SwitchEntity(int id) {
+        super(id);
+    }
+
+    public SwitchEntity(){}
+
     /**
      * 兼容 Pi4J 绑定：从 doUse 取回 pi_io。
      */
@@ -110,7 +116,7 @@ public class SwitchEntity extends BaseEntity {
     /**
      * device 落库拿到 id 后，由业务层补写 io_use_view.device_id。
      */
-    public void linkDevice(long deviceId) {
+    public void linkDevice(int deviceId) {
         if (doUse != null) doUse.setDeviceId(deviceId);
         if (diUse != null) diUse.setDeviceId(deviceId);
     }
