@@ -15,6 +15,8 @@ public class PiIoEntity extends BaseEntity {
 
     String description;
 
+    String driverBoard;
+
 
     public PiIoEntity(long Id) {
         super(Id);
@@ -45,6 +47,14 @@ public class PiIoEntity extends BaseEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getDriverBoard() {
+        return driverBoard;
+    }
+
+    public void setDriverBoard(String driverBoard) {
+        this.driverBoard = driverBoard;
     }
 
 

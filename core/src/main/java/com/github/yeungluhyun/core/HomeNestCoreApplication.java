@@ -10,10 +10,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication(scanBasePackages = "com.github.yeungluhyun")
 @EnableJpaRepositories(basePackages = "com.github.yeungluhyun.service.repositry")
 @EntityScan(basePackages = "com.github.yeungluhyun.service")
+@EnableAsync
 public class HomeNestCoreApplication {
     
     public static void main(String[] args) throws IOException

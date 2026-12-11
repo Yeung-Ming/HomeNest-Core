@@ -77,10 +77,10 @@ public abstract class AbstractDevice {
             openSemaphore.acquire();
             // 绑定输出
             if (switchOutput == null)
-                switchOutput = context.dout().create(deviceEntity.getSwitchEntity().doAddress.getAddress());
+                switchOutput = context.dout().create(deviceEntity.getSwitchEntity().getDoAddress().getAddress());
             // 绑定输入
             if (switchInput == null && this.deviceEntity.getSwitchEntity() != null && deviceEntity.getSwitchEntity().getDiAddress() != null) {
-                switchInput = context.din().create(deviceEntity.getSwitchEntity().diAddress.getAddress());
+                switchInput = context.din().create(deviceEntity.getSwitchEntity().getDiAddress().getAddress());
                 // 定义输入事件
                 switchInput.addListener(this::switchListener);
             }

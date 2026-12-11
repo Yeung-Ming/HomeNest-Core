@@ -4,14 +4,25 @@ spring:
   config:
     import:
       - classpath:beanconfig.yml
+  threads:
+    virtual:
+      enabled: true
 
 
   datasource:
     driver-class-name: org.sqlite.JDBC
     url: jdbc:sqlite:./data/homeset_db.db
+  sql:
+    init:
+      # SQLite 不是 Spring 认定的嵌入式库，必须显式 always
+      mode: always
+      # data.sql 使用 @@ 作为语句分隔符
+      separator: "@@"
   jpa:
     # 关键配置：指定社区版 SQLite 方言
     database-platform: org.hibernate.community.dialect.SQLiteDialect
+    # Hibernate 建完表后再执行 data.sql 启动回填
+    defer-datasource-initialization: true
     # 建议配合使用：如果 DB 已经有表结构，设为 none 或 validate，避免 Hibernate 自动改表报错
     hibernate:
       ddl-auto: update

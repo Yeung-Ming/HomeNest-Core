@@ -1,6 +1,7 @@
 package com.github.yeungluhyun.service.entity;
 
 
+import com.github.yeungluhyun.service.views.IoUseView;
 import jakarta.persistence.*;
 
 /**
@@ -8,15 +9,16 @@ import jakarta.persistence.*;
  */
 @Entity
 @Table(name = "switch")
-public class SwitchEntity extends BaseEntity{
+public class SwitchEntity extends BaseEntity {
 
 
     /**
-     * 开关输出
+     * 开关输出占用的 IO：switch.do -> io_use_view.io_id
      */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "do")
-    public PiIoEntity doAddress;
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "do", referencedColumnName = "io_id",
+            foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    IoUseView doUse;
 
 
     @Enumerated(EnumType.STRING)
@@ -29,19 +31,31 @@ public class SwitchEntity extends BaseEntity{
     TriggerMethod diTriggerMethod;
 
     /**
-     * 开关输入
+     * 开关输入占用的 IO：switch.di -> io_use_view.io_id
      */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="di")
-    public PiIoEntity diAddress;
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "di", referencedColumnName = "io_id",
+            foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    IoUseView diUse;
 
 
+    /**
+     * 兼容 Pi4J 绑定：从 doUse 取回 pi_io。
+     */
     public PiIoEntity getDoAddress() {
-        return doAddress;
+        return doUse == null ? null : doUse.getPiIo();
     }
 
     public void setDoAddress(PiIoEntity doAddress) {
-        this.doAddress = doAddress;
+        if (doAddress == null) {
+            this.doUse = null;
+            return;
+        }
+        if (this.doUse == null || this.doUse.getIoId() != doAddress.id) {
+            IoUseView use = new IoUseView();
+            use.setIoId(doAddress.id);
+            this.doUse = use;
+        }
     }
 
     public TriggerMethod getDoTriggerMethod() {
@@ -60,11 +74,46 @@ public class SwitchEntity extends BaseEntity{
         this.diTriggerMethod = diTriggerMethod;
     }
 
+    /**
+     * 兼容 Pi4J 绑定：从 diUse 取回 pi_io。
+     */
     public PiIoEntity getDiAddress() {
-        return diAddress;
+        return diUse == null ? null : diUse.getPiIo();
     }
 
     public void setDiAddress(PiIoEntity diAddress) {
-        this.diAddress = diAddress;
+        if (diAddress == null) {
+            this.diUse = null;
+            return;
+        }
+        if (this.diUse == null || this.diUse.getIoId() != diAddress.id) {
+            IoUseView use = new IoUseView();
+            use.setIoId(diAddress.id);
+            this.diUse = use;
+        }
+    }
+
+    public IoUseView getDoUse() {
+        return doUse;
+    }
+
+    public void setDoUse(IoUseView doUse) {
+        this.doUse = doUse;
+    }
+
+    public IoUseView getDiUse() {
+        return diUse;
+    }
+
+    public void setDiUse(IoUseView diUse) {
+        this.diUse = diUse;
+    }
+
+    /**
+     * device 落库拿到 id 后，由业务层补写 io_use_view.device_id。
+     */
+    public void linkDevice(long deviceId) {
+        if (doUse != null) doUse.setDeviceId(deviceId);
+        if (diUse != null) diUse.setDeviceId(deviceId);
     }
 }

@@ -16,8 +16,10 @@ public interface DeviceRepository extends BaseRepository<DeviceEntity,Long>{
      */
     @Query("select distinct d from DeviceEntity d " +
            "left join fetch d.switchEntity s " +
-           "left join fetch s.doAddress " +
-           "left join fetch s.diAddress " +
+           "left join fetch s.doUse du " +
+           "left join fetch du.piIo " +
+           "left join fetch s.diUse di " +
+           "left join fetch di.piIo " +
            "where d.deleted = false")
     List<DeviceEntity> findAllWithDeleteFalseFetchSwitch();
 

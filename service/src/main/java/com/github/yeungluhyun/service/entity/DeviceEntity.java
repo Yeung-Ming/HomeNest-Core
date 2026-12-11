@@ -2,8 +2,6 @@ package com.github.yeungluhyun.service.entity;
 
 import java.util.Set;
 
-import com.github.yeungluhyun.service.views.SerialUseIoView;
-
 import jakarta.persistence.*;
 
 /**
@@ -23,9 +21,10 @@ public class DeviceEntity extends BaseEntity {
     SwitchEntity switchEntity;
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "serial_ids", joinColumns = @JoinColumn(name = "serial_id"),
-               inverseJoinColumns = @JoinColumn(name = "device_id"))
-    Set<SerialUseIoView> serials;
+    @JoinTable(name = "serial_ids",
+            joinColumns = @JoinColumn(name = "device_id", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "serial_id", referencedColumnName = "id"))
+    Set<SerialEntity> serials;
 
     public String getName() {
         return name;
@@ -52,11 +51,11 @@ public class DeviceEntity extends BaseEntity {
     }
 
 
-    public Set<SerialUseIoView> getSerials() {
+    public Set<SerialEntity> getSerials() {
         return serials;
     }
 
-    public void setSerials(Set<SerialUseIoView> serials) {
+    public void setSerials(Set<SerialEntity> serials) {
         this.serials = serials;
     }
 }

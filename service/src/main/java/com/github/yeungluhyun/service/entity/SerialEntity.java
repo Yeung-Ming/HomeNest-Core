@@ -2,8 +2,6 @@ package com.github.yeungluhyun.service.entity;
 
 import java.util.Set;
 
-import com.github.yeungluhyun.service.views.SerialUseIoView;
-
 import jakarta.persistence.*;
 
 /**
@@ -13,15 +11,13 @@ import jakarta.persistence.*;
 @Table(name = "serial_device")
 public class SerialEntity extends BaseEntity {
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "pi_io_list", joinColumns = @JoinColumn(table = "serial_device", name = "serial_device_id", referencedColumnName = "id"),
-               inverseJoinColumns = @JoinColumn(table = "pi_io", name = "io_id", referencedColumnName = "id"),
-              indexes = {
-                  @Index(columnList = "serial_device_id,io_id",name = "join_id_index"),
-                  @Index(columnList = "serial_device_id",name="sd_id_index"),
-                  @Index(columnList = "io_id",name = "io_id_index")
-                        })
-    Set<SerialUseIoView> piIoList;
+    /**
+     * 串口使用的 GPIO。通过连接实体级联维护 io_use_view：
+     * 新增/删除 SerialIoUse 时，同步新增/删除对应 io_use_view 行。
+     */
+    @OneToMany(mappedBy = "serial", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
+    Set<SerialIoUse> piIoList;
 
     /**
      * 串口IO地址
@@ -33,7 +29,7 @@ public class SerialEntity extends BaseEntity {
      *
      * @return
      */
-    public Set<SerialUseIoView> getPiIoList() {
+    public Set<SerialIoUse> getPiIoList() {
         return piIoList;
     }
 
@@ -41,7 +37,8 @@ public class SerialEntity extends BaseEntity {
      * 设置使用的GPIO
      *
      * @param piIoList
-     */    public void setPiIoList(Set<SerialUseIoView> piIoList) {
+     */
+    public void setPiIoList(Set<SerialIoUse> piIoList) {
         this.piIoList = piIoList;
     }
 
@@ -49,7 +46,8 @@ public class SerialEntity extends BaseEntity {
      * 串口地址
      *
      * @return
-     */    public String getComAddress() {
+     */
+    public String getComAddress() {
         return comAddress;
     }
 
@@ -60,6 +58,15 @@ public class SerialEntity extends BaseEntity {
      */
     public void setComAddress(String comAddress) {
         this.comAddress = comAddress;
+    }
+
+    /**
+     * 所属 device 落库拿到 id 后，由业务层补写 io_use_view.device_id。
+     */
+    public void linkDevice(long deviceId) {
+        if (piIoList != null) {
+            piIoList.forEach(item -> item.getIoUse().setDeviceId(deviceId));
+        }
     }
 
 }
