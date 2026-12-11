@@ -4,7 +4,7 @@ import com.github.yeungluhyun.service.entity.IOFeature;
 
 public interface IoResultView {
 
-    long getId();
+    int getId();
 
     int getVersion();
 

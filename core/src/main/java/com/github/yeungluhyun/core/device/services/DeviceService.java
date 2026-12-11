@@ -19,6 +19,8 @@ import com.github.yeungluhyun.service.repositry.DeviceRepository;
 import com.github.yeungluhyun.service.repositry.SwitchRepository;
 
 import jakarta.annotation.Resource;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * DeviceService
@@ -91,15 +93,22 @@ public class DeviceService {
             result.getSwitchEntity().linkDevice(result.id);
             switchRepository.save(result.getSwitchEntity());
         }
-        try {
-            semaphore.acquire();
-            deviceEntities.clear();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException(e);
-        } finally {
-            semaphore.release();
-        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                TransactionSynchronization.super.afterCompletion(status);
+                try {
+                    semaphore.acquire();
+                    deviceEntities.clear();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException(e);
+                } finally {
+                    semaphore.release();
+                }
+            }
+        });
+
         deviceRegistry.evict(result.id);   // result 即持久化后的设备 id，evict 覆盖「新增 id 落库前为 0」的问题
         return result;
     }
@@ -120,7 +129,9 @@ public class DeviceService {
     /** 仅当缓存为空时，一次性加载全部设备（join fetch 开关关联）。调用方须已持有 semaphore。 */
     private void ensureDevicesLoaded() {
         if (!deviceEntities.isEmpty()) return;
-        deviceEntities.addAll(deviceRepository.findAllWithDeleteFalseFetchSwitch());
+        var devices = deviceRepository.findAllWithDeleteFalseFetchSwitch();
+        deviceEntities.addAll(devices);
+       for(var device : devices)deviceRegistry.get(device);
     }
 
 }

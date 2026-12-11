@@ -20,11 +20,7 @@ public class DeviceEntity extends BaseEntity {
     @JoinColumn(name = "switch_id")
     SwitchEntity switchEntity;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "serial_ids",
-            joinColumns = @JoinColumn(name = "device_id", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "serial_id", referencedColumnName = "id"))
-    Set<SerialEntity> serials;
+
 
     public String getName() {
         return name;
@@ -51,11 +47,4 @@ public class DeviceEntity extends BaseEntity {
     }
 
 
-    public Set<SerialEntity> getSerials() {
-        return serials;
-    }
-
-    public void setSerials(Set<SerialEntity> serials) {
-        this.serials = serials;
-    }
 }

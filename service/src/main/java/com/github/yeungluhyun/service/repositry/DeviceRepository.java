@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 /**
  * DeviceRepository
  */
-public interface DeviceRepository extends BaseRepository<DeviceEntity,Long>{
+public interface DeviceRepository extends BaseRepository<DeviceEntity,Integer>{
 
     /**
      * 一次性加载全部未删除设备，并 join fetch 开关及引脚。

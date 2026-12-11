@@ -7,7 +7,7 @@ import com.github.yeungluhyun.service.entity.SerialIoUse;
 import com.github.yeungluhyun.service.entity.SerialIoUseId;
 import com.github.yeungluhyun.service.entity.SwitchEntity;
 import com.github.yeungluhyun.service.entity.TriggerMethod;
-import com.github.yeungluhyun.service.views.IoUseView;
+import com.github.yeungluhyun.service.entity.IoUseView;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,7 +88,7 @@ class IoUseViewPersistenceTest {
         switchEntity.setDoAddress(new PiIoEntity(11));
         switchEntity.setDiAddress(new PiIoEntity(13));
 
-        Long switchId = switchRepository.saveAndFlush(switchEntity).id;
+        Integer switchId = switchRepository.saveAndFlush(switchEntity).id;
         em.clear();
 
         assertThat(ioUseRows()).containsExactly(
@@ -116,7 +116,7 @@ class IoUseViewPersistenceTest {
         switchRepository.saveAndFlush(managed);
         em.clear();
 
-        assertThat(ioUseRows()).containsExactly(new Row(13, 1L));
+        assertThat(ioUseRows()).containsExactly(new Row(13, 1));
     }
 
     @Test
@@ -126,7 +126,7 @@ class IoUseViewPersistenceTest {
         SerialEntity serial = new SerialEntity();
         serial.setComAddress("/dev/ttyS0");
         serial.setPiIoList(new HashSet<>());
-        Long serialId = serialRepository.saveAndFlush(serial).id;
+        Integer serialId = serialRepository.saveAndFlush(serial).id;
 
         SerialIoUse link = new SerialIoUse();
         link.setId(new SerialIoUseId(serialId, 8));
@@ -140,8 +140,8 @@ class IoUseViewPersistenceTest {
         serialRepository.saveAndFlush(serial);
         em.clear();
 
-        assertThat(piIoListRows()).containsExactly(new Row(serialId, 8L));
-        assertThat(ioUseRows()).containsExactly(new Row(8, 2L));
+        assertThat(piIoListRows()).containsExactly(new Row(serialId, 8));
+        assertThat(ioUseRows()).containsExactly(new Row(8, 2));
 
         SerialEntity managed = serialRepository.findById(serialId).orElseThrow();
         managed.getPiIoList().clear();
@@ -196,13 +196,13 @@ class IoUseViewPersistenceTest {
         List<Row> result = new ArrayList<>();
         for (Object item : raw) {
             Object[] values = (Object[]) item;
-            Long second = values[1] == null ? null : ((Number) values[1]).longValue();
-            result.add(new Row(((Number) values[0]).longValue(), second));
+            Integer second = values[1] == null ? null : ((Number) values[1]).intValue();
+            result.add(new Row(((Number) values[0]).intValue(), second));
         }
         return result;
     }
 
-    private record Row(long first, Long second) {
+    private record Row(Integer first, Integer second) {
     }
 
     @SpringBootConfiguration

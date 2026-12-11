@@ -21,7 +21,7 @@ class DeviceRegistryTest {
 
     private final Context context = mock(Context.class);
 
-    private static DeviceEntity switchDevice(long id) {
+    private static DeviceEntity switchDevice(int id) {
         DeviceEntity entity = new DeviceEntity();
         entity.id = id;
         entity.setName("设备" + id);
@@ -34,7 +34,7 @@ class DeviceRegistryTest {
     void same_device_id_returns_same_instance() {
         DeviceRegistry registry = new DeviceRegistry(
                 new DeviceFactory(List.of(new SwitchDeviceCreator())), context);
-        DeviceEntity entity = switchDevice(1L);
+        DeviceEntity entity = switchDevice(1);
 
         AbstractDevice first = registry.get(entity);
         AbstractDevice second = registry.get(entity);
@@ -46,10 +46,10 @@ class DeviceRegistryTest {
     void evict_closes_old_instance_and_next_get_rebuilds() {
         CountingCreator creator = new CountingCreator();
         DeviceRegistry registry = new DeviceRegistry(new DeviceFactory(List.of(creator)), context);
-        DeviceEntity entity = switchDevice(2L);
+        DeviceEntity entity = switchDevice(2);
 
         AbstractDevice old = registry.get(entity);
-        registry.evict(2L);
+        registry.evict(2);
         AbstractDevice rebuilt = registry.get(entity);
 
         assertThat(rebuilt).isNotSameAs(old);
@@ -61,18 +61,18 @@ class DeviceRegistryTest {
     void registry_get_by_id_returns_cached_instance_only() {
         DeviceRegistry registry = new DeviceRegistry(
                 new DeviceFactory(List.of(new SwitchDeviceCreator())), context);
-        DeviceEntity entity = switchDevice(3L);
+        DeviceEntity entity = switchDevice(3);
 
-        assertThat(registry.get(3L)).isNull();
+        assertThat(registry.get(3)).isNull();
         AbstractDevice device = registry.get(entity);
-        assertThat(registry.get(3L)).isSameAs(device);
+        assertThat(registry.get(3)).isSameAs(device);
     }
 
     @Test
     void concurrent_get_creates_instance_once() throws Exception {
         CountingCreator creator = new CountingCreator();
         DeviceRegistry registry = new DeviceRegistry(new DeviceFactory(List.of(creator)), context);
-        DeviceEntity entity = switchDevice(4L);
+        DeviceEntity entity = switchDevice(4);
 
         int threads = 16;
         ExecutorService pool = Executors.newFixedThreadPool(threads);

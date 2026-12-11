@@ -15,10 +15,12 @@ public class PiIoEntity extends BaseEntity {
 
     String description;
 
-    String driverBoard;
+    @ManyToOne
+    @JoinColumn(name = "driver_board_id")
+    DriverBoardEntity driverBoard;
 
 
-    public PiIoEntity(long Id) {
+    public PiIoEntity(int Id) {
         super(Id);
     }
 
@@ -49,13 +51,11 @@ public class PiIoEntity extends BaseEntity {
         this.description = description;
     }
 
-    public String getDriverBoard() {
+    public DriverBoardEntity getDriverBoard() {
         return driverBoard;
     }
 
-    public void setDriverBoard(String driverBoard) {
+    public void setDriverBoard(DriverBoardEntity driverBoard) {
         this.driverBoard = driverBoard;
     }
-
-
 }

@@ -1,6 +1,5 @@
 package com.github.yeungluhyun.service.entity;
 
-import com.github.yeungluhyun.service.views.IoUseView;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.ConstraintMode;
 import jakarta.persistence.EmbeddedId;

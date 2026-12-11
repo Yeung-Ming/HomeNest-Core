@@ -1,7 +1,6 @@
 package com.github.yeungluhyun.service.entity;
 
 
-import com.github.yeungluhyun.service.views.IoUseView;
 import jakarta.persistence.*;
 
 /**
@@ -27,7 +26,6 @@ public class SwitchEntity extends BaseEntity {
 
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     TriggerMethod diTriggerMethod;
 
     /**

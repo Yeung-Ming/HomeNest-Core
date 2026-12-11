@@ -18,7 +18,7 @@ class DeviceFactoryTest {
     private final Context context = mock(Context.class);
     private final DeviceFactory factory = new DeviceFactory(List.of(new SwitchDeviceCreator()));
 
-    private static DeviceEntity switchDevice(long id, String name) {
+    private static DeviceEntity switchDevice(int id, String name) {
         DeviceEntity entity = new DeviceEntity();
         entity.id = id;
         entity.setName(name);
@@ -29,7 +29,7 @@ class DeviceFactoryTest {
 
     @Test
     void create_switch_returns_normal_device_with_abstract_static_type() {
-        DeviceEntity entity = switchDevice(1L, "房间灯");
+        DeviceEntity entity = switchDevice(1, "房间灯");
 
         AbstractDevice device = factory.create(DeviceTypes.SWITCH, entity, context);
 
@@ -39,7 +39,7 @@ class DeviceFactoryTest {
 
     @Test
     void create_unknown_code_throws_with_code_in_message() {
-        DeviceEntity entity = switchDevice(1L, "房间灯");
+        DeviceEntity entity = switchDevice(1, "房间灯");
 
         assertThatThrownBy(() -> factory.create("unknown", entity, context))
                 .isInstanceOf(UnknownDeviceTypeException.class)
@@ -67,7 +67,7 @@ class DeviceFactoryTest {
 
     @Test
     void switch_device_of_other_type_without_bound_switch_fails_with_device_name() {
-        DeviceEntity entity = switchDevice(2L, "未绑开关设备");
+        DeviceEntity entity = switchDevice(2, "未绑开关设备");
         entity.setSwitchEntity(null);
 
         assertThatThrownBy(() -> factory.create(DeviceTypes.SWITCH, entity, context))
@@ -77,7 +77,7 @@ class DeviceFactoryTest {
 
     @Test
     void unsupported_capability_is_detected_and_required_operation_fails() {
-        AbstractDevice device = factory.create(DeviceTypes.SWITCH, switchDevice(3L, "房间灯"), context);
+        AbstractDevice device = factory.create(DeviceTypes.SWITCH, switchDevice(3, "房间灯"), context);
 
         assertThat(DeviceCapability.supports(device, SpeedControllable.class)).isFalse();
         assertThat(DeviceCapability.find(device, SpeedControllable.class)).isEmpty();

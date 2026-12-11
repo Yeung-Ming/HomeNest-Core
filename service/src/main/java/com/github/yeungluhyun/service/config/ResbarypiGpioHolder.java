@@ -26,7 +26,7 @@ public class ResbarypiGpioHolder {
         // 以物理引脚号（address）为唯一键做 upsert：存在则更新，不存在才新增。
         // 这里用 findAll（不过滤 deleted），否则被软删的行会被当成不存在而重复插入。
         Map<Integer, PiIoEntity> existByAddress = new HashMap<>();
-        Map<Long, PiIoEntity> legacyById = new HashMap<>();
+        Map<Integer, PiIoEntity> legacyById = new HashMap<>();
         for (var entity : piIORepository.findAll()) {
             if (entity.getAddress() != null) {
                 existByAddress.putIfAbsent(entity.getAddress(), entity);
@@ -39,7 +39,7 @@ public class ResbarypiGpioHolder {
         List<PiIoEntity> pinList = new ArrayList<>(PIN_COUNT);
         for (int i = 1; i <= PIN_COUNT; i++) {
             var pinEntity = existByAddress.get(i);
-            if (pinEntity == null) pinEntity = legacyById.get((long) i);
+            if (pinEntity == null) pinEntity = legacyById.get( i);
             // 不存在才新增；id 由数据库生成，不能手动预置，否则 CrudRepository.save
             // 会走 merge 对不存在的行执行 update 而抛 StaleObjectStateException。
             if (pinEntity == null) pinEntity = new PiIoEntity();
@@ -62,6 +62,6 @@ public class ResbarypiGpioHolder {
             }
             pinList.add(pinEntity);
         }
-        piIORepository.saveAll(pinList);
+        pinList = piIORepository.saveAll(pinList);
     }
 }

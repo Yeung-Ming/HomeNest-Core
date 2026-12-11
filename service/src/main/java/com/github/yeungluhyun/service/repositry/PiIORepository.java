@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface PiIORepository extends BaseRepository<PiIoEntity, Long>, JpaSpecificationExecutor<PiIoEntity> {
+public interface PiIORepository extends BaseRepository<PiIoEntity, Integer>, JpaSpecificationExecutor<PiIoEntity> {
 
     /**
      * 一次查询返回 IO 及其 used 标记。
@@ -23,8 +23,11 @@ public interface PiIORepository extends BaseRepository<PiIoEntity, Long>, JpaSpe
                    case when u.ioId is not null then true else false end as used
             from PiIoEntity p
             left join IoUseView u on u.ioId = p.id
-            where (:driverBoard is null or p.driverBoard = :driverBoard)
+            where (:driverBoard is null or p.driverBoard = :driverBoard) 
             """)
     List<IoResultView> findAllWithUsed(@Param("driverBoard") String driverBoard);
+
+
+
 
 }

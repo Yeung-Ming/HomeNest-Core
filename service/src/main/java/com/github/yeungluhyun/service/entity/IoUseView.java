@@ -1,6 +1,5 @@
-package com.github.yeungluhyun.service.views;
+package com.github.yeungluhyun.service.entity;
 
-import com.github.yeungluhyun.service.entity.PiIoEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.ConstraintMode;
 import jakarta.persistence.Entity;

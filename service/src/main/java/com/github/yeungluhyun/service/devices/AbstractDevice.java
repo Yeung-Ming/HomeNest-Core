@@ -1,5 +1,6 @@
 package com.github.yeungluhyun.service.devices;
 
+import java.io.Serializable;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

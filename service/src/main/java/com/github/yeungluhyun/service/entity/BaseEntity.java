@@ -16,7 +16,7 @@ public class BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public long id;
+    public int id;
 
     @Version
     public int version;
@@ -26,7 +26,7 @@ public class BaseEntity {
     @Column(nullable=false)
     public Boolean deleted = false;
 
-    public BaseEntity(long id) {
+    public BaseEntity(int id) {
         this.id = id;
     }
 
