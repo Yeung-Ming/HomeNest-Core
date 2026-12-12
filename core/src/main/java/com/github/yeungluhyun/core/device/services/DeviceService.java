@@ -2,7 +2,10 @@ package com.github.yeungluhyun.core.device.services;
 
 import java.sql.SQLDataException;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.stream.Collectors;
@@ -87,12 +90,13 @@ public class DeviceService {
         return deviceRegistry.get(entity);
     }
 
-    public DeviceEntity save(DeviceEntity entity){return this.save(entity,null);}
+    public DeviceEntity save(DeviceEntity entity){return this.save(entity,null,null);}
+
 
 
 
     @Transactional(rollbackOn = Exception.class)
-    public DeviceEntity save(DeviceEntity entity, SwitchTimerTaskRule switchTimerTaskRule) {
+    public DeviceEntity save(DeviceEntity entity, SwitchTimerTaskRule switchTimerTaskRule, List<Callable<Object>> delegate) {
         // 先保存 switch：doUse/diUse 会级联写入 io_use_view
         SwitchEntity switchEntity = entity.getSwitchEntity();
         if (switchEntity != null) {
@@ -114,6 +118,17 @@ public class DeviceService {
             if(switchTimerTaskRule.id <=0) throw new IllegalStateException("长期定时开关保存异常");
         }
 
+        if(delegate!= null) {
+
+               delegate.forEach(item-> {
+                   try {
+                       item.call();
+                   } catch (Exception e) {
+                       throw new RuntimeException(e);
+                   }
+               });
+
+        }
 
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

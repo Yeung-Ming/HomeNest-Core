@@ -3,33 +3,32 @@ package com.github.yeungluhyun.core.device.services;
 import com.alibaba.fastjson2.JSONObject;
 import com.github.yeungluhyun.service.devices.DeviceTypes;
 import com.github.yeungluhyun.service.entity.*;
-import com.github.yeungluhyun.service.repositry.PiIORepository;
 import com.github.yeungluhyun.service.repositry.SwitchRepository;
 import com.github.yeungluhyun.service.repositry.SwitchTimerTaskRuleRepository;
-import com.github.yeungluhyun.service.repositry.TimerTaskIgnoreRepository;
 import jakarta.annotation.Resource;
-import jakarta.transaction.Transactional;
-import org.springframework.stereotype.Service;
+
 import org.springframework.util.StringUtils;
 
 import java.security.PublicKey;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+
 
 /**
  * 普通开关设备注册
  */
-@Service
-public class NormalDeviceAdapter implements DeviceRegistryAdapter {
+public abstract class NormalDeviceAdapter implements DeviceRegistryAdapter {
 
 
     @Resource
-    SwitchTimerTaskRuleRepository switchTimerTaskRuleRepository;
+    protected SwitchTimerTaskRuleRepository switchTimerTaskRuleRepository;
 
     @Resource
-    DeviceService deviceService;
+    protected DeviceService deviceService;
 
     @Resource
-    SwitchRepository switchRepository;
+    protected  SwitchRepository switchRepository;
 
 
     public static final String SWITCH_DI = "switch_di";
@@ -129,9 +128,7 @@ public class NormalDeviceAdapter implements DeviceRegistryAdapter {
         }else timerTaskRule = null;
 
 
-        return deviceService.save(entity, timerTaskRule);
+        return deviceService.save(entity, timerTaskRule,callables());
     }
-
-
-
+    protected abstract List<Callable<Object>>  callables();
 }
